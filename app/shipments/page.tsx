@@ -1,6 +1,7 @@
 "use client";
 
 import {  useRef, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   collection,
   addDoc,
@@ -113,7 +114,7 @@ export default function PurchaseReceiptPage() {
   const [products, setProducts] = useState<Product[]>([
     makeProduct(),
   ]);
-
+  const router = useRouter();
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [expensesOpen, setExpensesOpen] = useState(true);
   const [notesOpen, setNotesOpen] = useState(false);
@@ -705,6 +706,14 @@ const handleDelete = async (id: string) => {
               </p>
             </div>
           </div>
+          <button
+                  onClick={() =>
+                    router.push("/dashboard/admindashboard")
+                  }
+                  className="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold shadow-sm transition"
+                >
+                  Dashboard
+                </button>
 
           <button
             onClick={resetPage}
