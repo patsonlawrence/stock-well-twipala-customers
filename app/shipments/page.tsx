@@ -715,13 +715,13 @@ const handleDelete = async (id: string) => {
                   Dashboard
                 </button>
 
-          <button
+    {/*      <button
             onClick={resetPage}
             className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
           >
             <RotateCcw size={16} />
             Reset Receipt
-          </button>
+          </button>*/}
           <button
           type="button"
           onClick={() => window.print()}
