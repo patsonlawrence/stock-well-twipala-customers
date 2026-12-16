@@ -64,8 +64,11 @@ const Statements = () => {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-
+  const [selectedOutlet, setSelectedOutlet] = useState("");
   const [formData, setFormData] = useState<FormData>(emptyForm);
+
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
 
   // =========================
   // LOAD TRANSACTIONS
@@ -434,10 +437,211 @@ const Statements = () => {
       </div>
     );
   }
+  
+  // =========================
+// FILTER STATEMENT
+// =========================
+
+const filteredTransactions = transactions.filter((transaction) => {
+  // Outlet filter
+  const matchesOutlet = selectedOutlet
+    ? transaction.payer === selectedOutlet
+    : true;
+
+  // Convert transaction date
+  let transactionDate: Date | null = null;
+
+  if (transaction.createdAt instanceof Timestamp) {
+    transactionDate = transaction.createdAt.toDate();
+  } else if (transaction.createdAt) {
+    const date = new Date(transaction.createdAt);
+
+    if (!isNaN(date.getTime())) {
+      transactionDate = date;
+    }
+  }
+
+  // Date range filter
+  const matchesStartDate = startDate
+    ? transactionDate !== null &&
+      transactionDate >= new Date(`${startDate}T00:00:00`)
+    : true;
+
+  const matchesEndDate = endDate
+    ? transactionDate !== null &&
+      transactionDate <= new Date(`${endDate}T23:59:59.999`)
+    : true;
+
+  return matchesOutlet && matchesStartDate && matchesEndDate;
+});
+
+
+// =========================
+// PENDING BALANCE ONLY
+// =========================
+
+// =========================
+// TOTAL TRANSACTIONS VALUE
+// =========================
+
+const totalTransactionsValue = filteredTransactions.reduce(
+  (total, transaction) => {
+    const amount = Number(transaction.amount || 0);
+
+    if (
+      transaction.type === "refund" ||
+      transaction.type === "expense"
+    ) {
+      return total - amount;
+    }
+
+    return total + amount;
+  },
+  0
+);
+
+// =========================
+// PAID VALUE
+// =========================
+
+const paidTotal = filteredTransactions.reduce(
+  (total, transaction) => {
+    if (transaction.status !== "completed") return total;
+
+    const amount = Number(transaction.amount || 0);
+
+    if (
+      transaction.type === "refund" ||
+      transaction.type === "expense"
+    ) {
+      return total - amount;
+    }
+
+    return total + amount;
+  },
+  0
+);
+
+// =========================
+// OUTSTANDING BALANCE
+// =========================
+
+const filteredTotal = filteredTransactions.reduce(
+  (total, transaction) => {
+    if (transaction.status !== "pending") return total;
+
+    const amount = Number(transaction.amount || 0);
+
+    if (
+      transaction.type === "refund" ||
+      transaction.type === "expense"
+    ) {
+      return total - amount;
+    }
+
+    return total + amount;
+  },
+  0
+);
+  const handlePrintStatement = () => {
+  if (!selectedOutlet) {
+    alert("Please select an outlet first.");
+    return;
+  }
+
+  window.print();
+};
 
   return (
     <ProtectedRoute allowedRoles={["admin","superuser","manager"]}>
     <div className="p-4 md:p-6">
+
+<style jsx global>{`
+  @media print {
+
+    @page {
+      size: A4 landscape;
+      margin: 12mm;
+    }
+
+    html,
+    body {
+      width: 100% !important;
+      height: auto !important;
+      overflow: visible !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: white !important;
+    }
+
+    body * {
+      visibility: hidden !important;
+    }
+
+    .print-statement,
+    .print-statement * {
+      visibility: visible !important;
+    }
+
+    .print-statement {
+      position: absolute !important;
+      top: 0 !important;
+      left: 0 !important;
+      width: 100% !important;
+      height: auto !important;
+      max-height: none !important;
+      overflow: visible !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      box-shadow: none !important;
+      border: none !important;
+      background: white !important;
+    }
+
+    .print\\:hidden,
+    button {
+      display: none !important;
+    }
+
+    .overflow-x-auto,
+    .overflow-hidden {
+      overflow: visible !important;
+    }
+
+    table {
+      width: 100% !important;
+      border-collapse: collapse !important;
+      table-layout: auto !important;
+    }
+
+    thead {
+      display: table-header-group !important;
+    }
+
+    tbody {
+      display: table-row-group !important;
+    }
+
+    tr {
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+    }
+
+    th,
+    td {
+      border: 1px solid #ccc !important;
+      padding: 7px !important;
+      color: black !important;
+      font-size: 10px !important;
+    }
+
+    .hidden.print\\:block {
+      display: block !important;
+    }
+
+  }
+`}</style>
+
       {/* ================= HEADER ================= */}
 <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-6 gap-4">
   <div>
@@ -470,37 +674,151 @@ const Statements = () => {
 </div>
 
       {/* ================= SUMMARY ================= */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div className="bg-white rounded-xl shadow p-5">
-          <p className="text-sm text-gray-500">
-            Total Transactions
-          </p>
+      <div className="grid grid-cols-3 gap-4 mt-6 mb-6">
 
-          <p className="text-2xl font-bold text-gray-800 mt-1">
-            {transactions.length}
-          </p>
-        </div>
+  {/* TOTAL TRANSACTIONS */}
+  <div className="border rounded-lg p-4">
+    <p className="text-sm text-gray-500">
+      Total Transactions Value
+    </p>
 
-        <div className="bg-white rounded-xl shadow p-5">
-          <p className="text-sm text-gray-500">
-            Total Amount
-          </p>
+    <h2 className="text-xl font-bold text-gray-900 mt-2">
+      {formatAmount(totalTransactionsValue)}
+    </h2>
+  </div>
 
-          <p className="text-2xl font-bold text-gray-800 mt-1">
-            {formatAmount(totalAmount)}
-          </p>
-        </div>
+  {/* PAID */}
+  <div className="border rounded-lg p-4">
+    <p className="text-sm text-gray-500">
+      Paid
+    </p>
 
-        <div className="bg-white rounded-xl shadow p-5">
-          <p className="text-sm text-gray-500">
-            Completed
-          </p>
+    <h2 className="text-xl font-bold text-green-700 mt-2">
+      {formatAmount(paidTotal)}
+    </h2>
+  </div>
 
-          <p className="text-2xl font-bold text-green-600 mt-1">
-            {completedTransactions}
-          </p>
-        </div>
+  {/* BALANCE */}
+  <div className="border rounded-lg p-4">
+    <p className="text-sm text-gray-500">
+      Balance
+    </p>
+
+    <h2 className="text-xl font-bold text-red-600 mt-2">
+      {formatAmount(filteredTotal)}
+    </h2>
+  </div>
+
+</div>
+
+      {/* ================= OUTLET STATEMENT FILTER ================= */}
+<div className="bg-white rounded-xl shadow p-5 mb-6 print:hidden">
+
+  <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+
+    <div className="flex-1">
+      <label className="block text-sm font-medium text-gray-600 mb-2">
+        Select Outlet
+      </label>
+
+      <select
+        value={selectedOutlet}
+        onChange={(e) => setSelectedOutlet(e.target.value)}
+        className="w-full md:max-w-md border rounded-lg px-3 py-2.5 bg-white outline-none focus:ring-2 focus:ring-purple-500"
+      >
+        <option value="">Select an outlet</option>
+
+        {outlets.map((outlet) => (
+          <option key={outlet.id} value={outlet.name}>
+            {outlet.name}
+          </option>
+        ))}
+      </select>
+    </div>
+
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+
+  {/* START DATE */}
+  <div>
+    <label className="block text-sm font-medium text-gray-600 mb-2">
+      From Date
+    </label>
+
+    <input
+      type="date"
+      value={startDate}
+      onChange={(e) => setStartDate(e.target.value)}
+      className="w-full border rounded-lg px-3 py-2.5 outline-none focus:ring-2 focus:ring-purple-500"
+    />
+  </div>
+
+  {/* END DATE */}
+  <div>
+    <label className="block text-sm font-medium text-gray-600 mb-2">
+      To Date
+    </label>
+
+    <input
+      type="date"
+      value={endDate}
+      min={startDate || undefined}
+      onChange={(e) => setEndDate(e.target.value)}
+      className="w-full border rounded-lg px-3 py-2.5 outline-none focus:ring-2 focus:ring-purple-500"
+    />
+  </div>
+
+</div>
+
+<button
+  type="button"
+  onClick={() => {
+    setSelectedOutlet("");
+    setStartDate("");
+    setEndDate("");
+  }}
+  className="px-5 py-2.5 rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50"
+>
+  Clear Filters
+</button>
+
+    <button
+      type="button"
+      onClick={handlePrintStatement}
+      disabled={!selectedOutlet}
+      className="bg-[#7F3DFF] hover:bg-[#6d2fe0] disabled:opacity-50 text-white px-6 py-2.5 rounded-lg font-medium transition"
+    >
+      🖨 Print Statement
+    </button>
+
+  </div>
+
+  {selectedOutlet && (
+    <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+
+      <div className="bg-purple-50 rounded-lg p-4">
+        <p className="text-sm text-gray-500">
+          Selected Outlet
+        </p>
+
+        <p className="font-semibold text-gray-800 mt-1">
+          {selectedOutlet}
+        </p>
       </div>
+
+      <div className="bg-purple-50 rounded-lg p-4">
+        <p className="text-sm text-gray-500">
+          Outlet Balance
+        </p>
+
+        <p className="font-bold text-xl text-gray-800 mt-1">
+          {formatAmount(filteredTotal)}
+        </p>
+      </div>
+
+    </div>
+  )}
+
+</div>
 
       {/* ================= TRANSACTION FORM ================= */}
       {showForm && (
@@ -724,12 +1042,78 @@ const Statements = () => {
       )}
 
       {/* ================= STATEMENT TABLE ================= */}
-      <div className="bg-white rounded-xl shadow overflow-hidden">
+      
+      <div className="print-statement bg-white rounded-xl shadow overflow-hidden">
         <div className="p-5 border-b">
           <h2 className="text-lg font-semibold text-gray-800">
-            Transaction Statement
+            {selectedOutlet
+  ? `${selectedOutlet} - Transaction Statement`
+  : "All Transaction Statements"}
           </h2>
         </div>
+
+        {selectedOutlet && (
+  <div className="hidden print:block mb-6 p-5">
+
+    <h1 className="text-2xl font-bold text-gray-900">
+      {selectedOutlet}
+    </h1>
+
+    <h2 className="text-lg font-semibold mt-2">
+      Transaction Statement
+    </h2>
+
+    <p className="text-sm text-gray-600 mt-2">
+      Printed on: {new Date().toLocaleDateString("en-GB")}
+    </p>
+
+    <p className="text-sm text-gray-600">
+      Period: {startDate || "Beginning"} to {endDate || "Present"}
+    </p>
+
+    <p className="text-sm text-gray-600">
+      Total Transactions: {filteredTransactions.length}
+    </p>
+
+    {/* FINANCIAL SUMMARY */}
+    <div className="grid grid-cols-3 gap-4 mt-6 mb-6">
+
+      <div className="border border-gray-300 rounded-lg p-4">
+        <p className="text-sm text-gray-600">
+          Total Transactions Value
+        </p>
+
+        <h2 className="text-xl font-bold text-black mt-2">
+          {formatAmount(totalTransactionsValue)}
+        </h2>
+      </div>
+
+      <div className="border border-gray-300 rounded-lg p-4">
+        <p className="text-sm text-gray-600">
+          Paid
+        </p>
+
+        <h2 className="text-xl font-bold text-black mt-2">
+          {formatAmount(paidTotal)}
+        </h2>
+      </div>
+
+      <div className="border border-gray-300 rounded-lg p-4">
+        <p className="text-sm text-gray-600">
+          Balance
+        </p>
+
+        <h2 className="text-xl font-bold text-black mt-2">
+          {formatAmount(filteredTotal)}
+        </h2>
+      </div>
+
+    </div>
+
+    <hr className="border-gray-400 mb-4" />
+
+  </div>
+)}
 
         <div className="overflow-x-auto">
           <table className="w-full">
@@ -770,7 +1154,7 @@ const Statements = () => {
             </thead>
 
             <tbody className="divide-y">
-              {transactions.map((transaction) => (
+              {filteredTransactions.map((transaction) => (
                 <tr
                   key={transaction.id}
                   className="hover:bg-gray-50"
@@ -843,7 +1227,7 @@ const Statements = () => {
                 </tr>
               ))}
 
-              {transactions.length === 0 && (
+              {filteredTransactions.length === 0 && (
                 <tr>
                   <td
                     colSpan={8}
