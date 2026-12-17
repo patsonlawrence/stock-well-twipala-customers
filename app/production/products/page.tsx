@@ -619,14 +619,7 @@ const handleCreateProduct = async (
     <span className="px-4 py-2 bg-purple-100 text-purple-700 rounded-lg text-sm font-medium">
       {product?.category || "Bakery Product"}
     </span>
-  <button
-      type="button"
-      onClick={() => window.print()}
-      className="bg-purple-600 text-white px-5 py-2.5 rounded-lg hover:bg-purple-700"
-    >
-      Print Costing
-    </button>
-    
+     
   </div>
 </div>
 
