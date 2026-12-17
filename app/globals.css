@@ -16,3 +16,35 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  body {
+    background: white !important;
+    color: black !important;
+  }
+
+  .print\:hidden {
+    display: none !important;
+  }
+
+  .print\:break-inside-avoid {
+    break-inside: avoid;
+  }
+
+  button {
+    display: none !important;
+  }
+
+  input {
+    border: none !important;
+    color: black !important;
+  }
+
+  .shadow-sm {
+    box-shadow: none !important;
+  }
+}

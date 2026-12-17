@@ -581,6 +581,14 @@ const formatAmount = (amount: number) => {
                 🧾 Invoicing
               </Link>
             </li>
+            <li>
+              <Link
+                href="/production"
+                className="block hover:text-purple-200 transition"
+              >
+                🧾 Production
+              </Link>
+            </li>
 
           </ul>
         </nav>
