@@ -451,6 +451,10 @@ productionIngredients.forEach((item, index) => {
               </p>
             </div>
 
+            <Link href="/production" className="rounded-lg border bg-white px-4 py-2 text-sm hover:bg-gray-50">
+              Return to Production Dashboard
+            </Link>
+
             <Link
               href="/production"
               className="rounded-lg border bg-white px-4 py-2 text-sm hover:bg-gray-50"

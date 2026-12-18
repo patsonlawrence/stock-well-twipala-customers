@@ -599,12 +599,9 @@ const handleCreateProduct = async (
 {/* HEADER */}
 <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 print:hidden">
   <div>
-    <Link
-      href="/production/products"
-      className="text-sm text-purple-700 hover:underline"
-    >
-      ← Back to Products
-    </Link>
+    <Link href="/production" className="text-purple-700 mt-3 inline-block">
+              Return to Production Dashboard
+            </Link>
 
     <h1 className="text-2xl md:text-3xl font-bold text-gray-800 mt-2">
       {product?.name || "Product Formula"}

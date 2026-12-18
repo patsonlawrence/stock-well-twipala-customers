@@ -16,6 +16,7 @@ import {
 
 import { db } from "@/lib/firebase";
 import ProtectedRoute from "@/app/components/ProtectedRoute";
+import Link from "next/link";
 
 type RawMaterial = {
   id: string;
@@ -236,6 +237,10 @@ export default function RawMaterialsPage() {
               Manage ingredients and production inventory.
             </p>
           </div>
+
+          <Link href="/production" className="px-4 py-2.5 border bg-white rounded-lg text-gray-700 hover:bg-gray-100">
+              Return to Production Dashboard
+            </Link>
 
           <button
             onClick={openNewForm}
